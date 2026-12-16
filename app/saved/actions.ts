@@ -23,7 +23,9 @@ export async function saveArticle(input: {
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) return { status: "unauthenticated" };
 
-  if (!input.url || !input.markdown.trim()) return { status: "error" };
+  if (!/^https?:\/\//i.test(input.url) || !input.markdown.trim()) {
+    return { status: "error" };
+  }
 
   const { data, error } = await supabase.rpc("save_article", {
     p_url: normalizeSavedUrl(input.url),

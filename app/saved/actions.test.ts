@@ -64,6 +64,13 @@ test("본문이 비어 있으면 저장하지 않는다", async () => {
   expect(rpc).not.toHaveBeenCalled();
 });
 
+test("http/https가 아닌 URL은 저장하지 않는다", async () => {
+  expect(await saveArticle({ ...input, url: "javascript:alert(1)" })).toEqual({
+    status: "error",
+  });
+  expect(rpc).not.toHaveBeenCalled();
+});
+
 test("삭제하면 해당 id의 항목을 지운다", async () => {
   const result = await deleteArticle("row-1");
 
