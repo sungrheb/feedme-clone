@@ -1,19 +1,17 @@
 "use client";
 
 import {
-  CheckIcon,
   CircleAlertIcon,
-  CopyIcon,
-  DownloadIcon,
   FileTextIcon,
   Loader2Icon,
   XIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
-import { toast } from "sonner";
 
+import { ExportButtons } from "@/components/convert/export-buttons";
 import { MarkdownView } from "@/components/convert/markdown-view";
 import { SendToLlm } from "@/components/convert/send-to-llm";
+import { SaveButton } from "@/components/saved/save-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -41,7 +39,6 @@ import {
   type ConvertResponse,
   type ConvertResult,
 } from "@/lib/convert/errors";
-import { toFileName } from "@/lib/markdown-utils";
 
 const EXAMPLES = [
   { label: "예시: 위키백과 글", url: "https://ko.wikipedia.org/wiki/Markdown" },
@@ -53,7 +50,6 @@ export function ConvertPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ConvertErrorCode | null>(null);
   const [result, setResult] = useState<ConvertResult | null>(null);
-  const [copied, setCopied] = useState(false);
   const requestId = useRef(0);
 
   async function convert(target: string) {
@@ -85,32 +81,6 @@ export function ConvertPage() {
     setUrl("");
     setError(null);
     setResult(null);
-  }
-
-  async function copy() {
-    if (!result) return;
-    try {
-      await navigator.clipboard.writeText(result.markdown);
-      setCopied(true);
-      toast.success("Markdown을 복사했습니다");
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error("클립보드에 복사하지 못했습니다", {
-        description: "브라우저의 클립보드 권한을 확인해 주세요.",
-      });
-    }
-  }
-
-  function download() {
-    if (!result) return;
-    const blob = new Blob([result.markdown], {
-      type: "text/markdown;charset=utf-8",
-    });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = toFileName(result.title, result.url);
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   const message = error ? ERROR_MESSAGES[error] : null;
@@ -262,18 +232,17 @@ export function ConvertPage() {
               </a>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={copy}>
-                {copied ? (
-                  <CheckIcon data-icon="inline-start" />
-                ) : (
-                  <CopyIcon data-icon="inline-start" />
-                )}
-                {copied ? "복사됨" : "복사하기"}
-              </Button>
-              <Button variant="outline" size="sm" onClick={download}>
-                <DownloadIcon data-icon="inline-start" />
-                .md 다운로드
-              </Button>
+              <ExportButtons
+                title={result.title}
+                url={result.url}
+                markdown={result.markdown}
+              />
+              <SaveButton
+                url={result.url}
+                title={result.title}
+                author={result.author}
+                markdown={result.markdown}
+              />
             </div>
           </CardHeader>
           <CardContent className="sm:max-h-[560px] sm:overflow-y-auto">
