@@ -9,7 +9,7 @@ import {
   Loader2Icon,
   XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { MarkdownView } from "@/components/convert/markdown-view";
@@ -54,9 +54,11 @@ export function ConvertPage() {
   const [error, setError] = useState<ConvertErrorCode | null>(null);
   const [result, setResult] = useState<ConvertResult | null>(null);
   const [copied, setCopied] = useState(false);
+  const requestId = useRef(0);
 
   async function convert(target: string) {
     if (loading) return;
+    const id = ++requestId.current;
     setLoading(true);
     setError(null);
     setResult(null);
@@ -67,16 +69,19 @@ export function ConvertPage() {
         body: JSON.stringify({ url: target }),
       });
       const data = (await res.json()) as ConvertResponse;
+      if (id !== requestId.current) return;
       if (data.ok) setResult(data);
       else setError(data.code);
     } catch {
-      setError("fetch");
+      if (id === requestId.current) setError("fetch");
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   }
 
   function clear() {
+    requestId.current++;
+    setLoading(false);
     setUrl("");
     setError(null);
     setResult(null);
@@ -105,7 +110,7 @@ export function ConvertPage() {
     a.href = URL.createObjectURL(blob);
     a.download = toFileName(result.title, result.url);
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   const message = error ? ERROR_MESSAGES[error] : null;
